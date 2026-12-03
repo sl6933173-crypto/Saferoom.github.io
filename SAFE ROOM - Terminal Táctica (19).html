@@ -1,0 +1,2223 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SAFE ROOM - Terminal Táctica</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        shelter: {
+                            bg: '#060a10',
+                            panel: '#0d1420',
+                            card: '#131d2e',
+                            border: '#22314a',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            background-color: #060a10;
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.09) 0%, transparent 65%),
+                linear-gradient(to right, rgba(34, 49, 74, 0.24) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(34, 49, 74, 0.24) 1px, transparent 1px);
+            background-size: 100% 100%, 26px 26px, 26px 26px;
+            color: #f3f4f6;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Cuadrícula arquitectónica para el Croquis del Refugio */
+        .blueprint-grid {
+            background-color: #07111e;
+            background-image:
+                linear-gradient(to right, rgba(16, 185, 129, 0.12) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(16, 185, 129, 0.12) 1px, transparent 1px),
+                linear-gradient(to right, rgba(16, 185, 129, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(16, 185, 129, 0.04) 1px, transparent 1px);
+            background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px;
+        }
+        @keyframes modalPop {
+            0% { opacity: 0; transform: scale(0.95) translateY(8px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-modal {
+            animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .animate-pulse-slow {
+            animation: pulseGlow 2.2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-emerald-500/30 selection:text-emerald-200">
+
+    <!-- ==================== ENCABEZADO SAFE ROOM ==================== -->
+    <header class="sticky top-0 z-30 bg-shelter-bg/95 backdrop-blur-md border-b border-shelter-border shadow-xl">
+        <div class="max-w-5xl mx-auto px-3.5 sm:px-4 py-3">
+            <div class="flex items-center justify-between gap-2">
+                <!-- Escudo + Título SAFE ROOM -->
+                <div class="flex items-center gap-2.5 sm:gap-3">
+                    <div id="headerShieldBox" class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-inner shrink-0 transition-colors">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-black tracking-[0.15em] text-white uppercase leading-none">
+                            SAFE ROOM
+                        </h1>
+                        <p class="text-[11px] font-mono text-slate-400 flex items-center gap-1.5 mt-1">
+                            <span id="headerStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-slow"></span>
+                            <span id="headerStatusSub">PERÍMETRO SEGURO</span> • <span id="residentCountBadge">3 RESIDENTES</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Botón ADMIN -->
+                <button id="adminToggleBtn" type="button" onclick="handleAdminButtonClick()" 
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono font-bold border transition-all active:scale-95 bg-slate-800/90 hover:bg-slate-700 border-slate-600/70 text-slate-200 shadow-sm">
+                    <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                    <span id="adminBtnText">ADMIN</span>
+                </button>
+            </div>
+
+            <!-- Banner de Estado Global -->
+            <div id="alertBanner" class="mt-2.5 px-3.5 py-2 rounded-xl border flex items-center justify-between gap-2 transition-colors duration-300 bg-emerald-950/50 border-emerald-500/40 text-emerald-200">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span id="alertIcon" class="text-lg shrink-0">🟢</span>
+                    <div class="min-w-0">
+                        <p id="alertMainTitle" class="text-xs sm:text-sm font-mono font-extrabold tracking-wide uppercase truncate">
+                            REFUGIO PROTEGIDO
+                        </p>
+                        <p id="alertSubTitle" class="text-[10px] sm:text-[11px] font-mono opacity-85 truncate">
+                            PERÍMETRO SEGURO • SIN AMENAZAS
+                        </p>
+                    </div>
+                </div>
+                <button id="editAlertQuickBtn" type="button" onclick="openAdminModal()" class="hidden shrink-0 text-[11px] font-mono font-bold underline text-amber-300 hover:text-amber-200 px-2 py-1 rounded bg-black/30">
+                    Control
+                </button>
+            </div>
+
+            <!-- Barra de Navegación de 3 Pestañas (RESIDENTES / ARTÍCULOS / MAPA) -->
+            <nav class="mt-2.5 grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-900/95 border border-shelter-border">
+                <button id="tabBtnResidents" type="button" onclick="switchPage('residents')" 
+                    class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-[11px] sm:text-xs font-mono font-extrabold tracking-wider uppercase transition-all bg-emerald-600/25 border border-emerald-500/60 text-emerald-300 shadow-sm">
+                    <span>👥</span>
+                    <span>RESIDENTES</span>
+                </button>
+                <button id="tabBtnItems" type="button" onclick="switchPage('items')" 
+                    class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-[11px] sm:text-xs font-mono font-extrabold tracking-wider uppercase transition-all border border-transparent text-slate-400 hover:text-slate-200">
+                    <span>📦</span>
+                    <span>ARTÍCULOS</span>
+                </button>
+                <button id="tabBtnMap" type="button" onclick="switchPage('map')" 
+                    class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-[11px] sm:text-xs font-mono font-extrabold tracking-wider uppercase transition-all border border-transparent text-slate-400 hover:text-slate-200">
+                    <span>🗺️</span>
+                    <span>MAPA</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-4 py-5">
+        
+        <!-- ==================== PÁGINA 1: RESIDENTES ==================== -->
+        <section id="pageResidents">
+            <div class="flex flex-col sm:flex-row gap-2.5 mb-5">
+                <div class="relative flex-1">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input type="text" id="searchInput" oninput="renderResidents()" placeholder="Buscar por nombre, cargo o #01..." 
+                        class="w-full bg-shelter-panel/90 border border-shelter-border rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500 transition-colors">
+                </div>
+
+                <button id="addResidentMainBtn" type="button" onclick="openResidentForm()" 
+                    class="hidden items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-lg transition-all active:scale-95">
+                    <span class="text-base leading-none">+</span>
+                    <span>NUEVO RESIDENTE</span>
+                </button>
+            </div>
+
+            <div class="flex items-center justify-between mb-3.5 px-1">
+                <h2 class="text-xs sm:text-sm font-mono font-extrabold uppercase tracking-[0.16em] text-emerald-400 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-sm bg-emerald-400"></span>
+                    RESIDENTES
+                </h2>
+                <span class="text-[11px] text-slate-400">Toca una foto para abrir expediente</span>
+            </div>
+
+            <div id="residentsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4"></div>
+
+            <div id="emptyState" class="hidden text-center py-14 px-4 bg-shelter-panel/40 border border-dashed border-shelter-border rounded-2xl">
+                <p class="text-slate-300 font-semibold text-base">No se encontraron residentes</p>
+                <p class="text-slate-400 text-xs mt-1">Verifica el nombre o agrega residentes desde el modo ADMIN.</p>
+            </div>
+        </section>
+
+        <!-- ==================== PÁGINA 2: ARTÍCULOS ==================== -->
+        <section id="pageItems" class="hidden">
+            <div class="flex flex-col sm:flex-row gap-2.5 mb-5">
+                <div class="relative flex-1">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input type="text" id="itemSearchInput" oninput="renderItems()" placeholder="Buscar artículo por nombre..." 
+                        class="w-full bg-shelter-panel/90 border border-shelter-border rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500 transition-colors">
+                </div>
+
+                <button id="addItemMainBtn" type="button" onclick="openItemForm()" 
+                    class="hidden items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-lg transition-all active:scale-95">
+                    <span class="text-base leading-none">+</span>
+                    <span>AÑADIR ARTÍCULO (<span id="itemSlotsBtnCounter">1 / 100</span>)</span>
+                </button>
+            </div>
+
+            <div class="flex items-center justify-between mb-3.5 px-1">
+                <h2 class="text-xs sm:text-sm font-mono font-extrabold uppercase tracking-[0.16em] text-emerald-400 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-sm bg-emerald-400"></span>
+                    ARTÍCULOS DEL REFUGIO
+                </h2>
+                <span id="itemSlotsBadge" class="text-[11px] font-mono text-slate-400">1 / 100 ESPACIOS</span>
+            </div>
+
+            <!-- Cuadrícula compacta: Solo Emoji grande y Nombre debajo -->
+            <div id="itemsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4"></div>
+
+            <div id="emptyItemsState" class="hidden text-center py-14 px-4 bg-shelter-panel/40 border border-dashed border-shelter-border rounded-2xl">
+                <p class="text-slate-300 font-semibold text-base">No se encontraron artículos</p>
+                <p class="text-slate-400 text-xs mt-1">Intenta con otro término o añade un artículo desde el modo ADMIN.</p>
+            </div>
+        </section>
+
+        <!-- ==================== PÁGINA 3: MAPA / CROQUIS DEL REFUGIO ==================== -->
+        <section id="pageMap" class="hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5 px-1">
+                <div>
+                    <h2 class="text-xs sm:text-sm font-mono font-extrabold uppercase tracking-[0.16em] text-emerald-400 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-sm bg-emerald-400"></span>
+                        CROQUIS ARQUITECTÓNICO SAFE ROOM
+                    </h2>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Toca "HABITACIONES" para ver dormitorios asignados o toca cualquier sector</p>
+                </div>
+
+                <button id="addCustomSectorBtn" type="button" onclick="openAddSectorModal()" 
+                    class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-mono font-bold shadow transition-all active:scale-95">
+                    <span>+</span>
+                    <span>NUEVO SECTOR</span>
+                </button>
+            </div>
+
+            <!-- Plano Táctico / Blueprint Interactivo -->
+            <div class="blueprint-grid border-2 border-emerald-500/35 rounded-2xl p-3 sm:p-5 shadow-2xl relative overflow-hidden">
+                <!-- Etiqueta técnica de esquina del plano -->
+                <div class="flex items-center justify-between text-[10px] font-mono text-emerald-400/75 border-b border-emerald-500/20 pb-2 mb-4">
+                    <span>PLANO SUBTERRÁNEO • NIVEL B1-B2</span>
+                    <span id="mapRoomsSyncCounter">0 HABITACIONES ACTIVAS</span>
+                </div>
+
+                <!-- NODO CENTRAL DESTACADO: MÓDULO DE HABITACIONES (SINCRONIZADO CON RESIDENTES) -->
+                <div class="mb-4">
+                    <button type="button" onclick="openRoomsModal()" 
+                        class="w-full group relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-950/90 via-slate-900/95 to-emerald-950/90 border-2 border-emerald-400/60 hover:border-emerald-300 p-4 text-left transition-all active:scale-[0.99] shadow-lg shadow-emerald-950/50">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3.5 min-w-0">
+                                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-2xl sm:text-3xl shrink-0 group-hover:scale-105 transition-transform">
+                                    🛏️
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-300 text-[10px] font-mono font-extrabold uppercase">
+                                            ALA RESIDENCIAL
+                                        </span>
+                                        <span id="roomsHubCountBadge" class="text-[11px] font-mono font-bold text-white">
+                                            3 HABITACIONES
+                                        </span>
+                                    </div>
+                                    <h3 class="text-base sm:text-lg font-black tracking-wider text-white uppercase mt-1">
+                                        HABITACIONES DE RESIDENTES
+                                    </h3>
+                                    <p class="text-xs text-emerald-200/80 truncate">
+                                        Toca aquí para desplegar todas las habitaciones asignadas (#01 - #<span id="roomsMaxNumLabel">03</span>)
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="shrink-0 w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-mono font-bold">
+                                ➔
+                            </div>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- ZONAS Y SECTORES DEL CROQUIS -->
+                <div id="mapSectorsContainer" class="space-y-4">
+                    <!-- Generado dinámicamente por zonas arquitectónicas -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== PIE DE PÁGINA ==================== -->
+    <footer class="border-t border-shelter-border/60 bg-shelter-bg/90 py-3.5 px-4 text-center">
+        <p class="text-[11px] font-mono text-slate-500 tracking-wider">
+            SAFE ROOM OS • TERMINAL DE CONTROL COMUNITARIO
+        </p>
+    </footer>
+
+    <!-- ==================== MODAL 1: EXPEDIENTE DEL RESIDENTE ==================== -->
+    <div id="dossierModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-sm" onclick="closeModalOnBackdrop(event, 'dossierModal')">
+        <div id="dossierCardShell" class="bg-shelter-panel border-2 border-shelter-border rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto shadow-2xl animate-modal">
+            
+            <div class="relative bg-gradient-to-b from-slate-800/95 to-shelter-panel p-4 sm:p-5 border-b border-shelter-border">
+                <button type="button" onclick="closeModal('dossierModal')" class="absolute top-3.5 right-3.5 w-9 h-9 rounded-xl bg-slate-900/90 hover:bg-slate-700 text-slate-300 flex items-center justify-center border border-slate-700 transition-colors">
+                    ✕
+                </button>
+
+                <div class="flex flex-wrap items-center gap-2 pr-10">
+                    <span id="dossierResidenceNum" class="px-2.5 py-1 rounded-lg text-xs font-mono font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                        RESIDENCIA #01
+                    </span>
+                    <span id="dossierCargo" class="px-2.5 py-1 rounded-lg text-xs font-mono font-extrabold border">
+                        Owner
+                    </span>
+                    <span id="dossierStatusBadge" class="px-2.5 py-1 rounded-lg text-xs font-semibold border bg-emerald-500/15 text-emerald-300 border-emerald-500/30">
+                        Estado: Activo
+                    </span>
+                </div>
+
+                <!-- Galería de Roles (1 a 4 fotos con nombre debajo) -->
+                <div class="mt-4">
+                    <p id="dossierRolesHeader" class="text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-2">
+                        Identidades / Roles Asignados
+                    </p>
+                    <div id="dossierDynamicRolesGrid" class="grid gap-3"></div>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-5 space-y-3.5">
+                <!-- Situación de Recursos (Sin la palabra automática) -->
+                <div id="dossierSituationBox" class="rounded-xl p-3.5 border flex items-center justify-between gap-3 transition-colors">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div id="dossierSituationIcon" class="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 bg-black/30 border border-white/10">
+                            💎
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-[10px] font-mono uppercase tracking-wider opacity-85 font-bold">Situación de Recursos</p>
+                            <p id="dossierSituationLabel" class="text-sm sm:text-base font-extrabold tracking-tight">
+                                RECURSOS ILIMITADOS
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Safecoins y Raciones -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="bg-amber-950/25 border border-amber-500/35 rounded-xl p-3.5 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 text-lg shrink-0">
+                                🪙
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-mono uppercase text-amber-300/80 font-bold">SAFECOINS</p>
+                                <p class="text-[11px] text-slate-400">Saldo oficial</p>
+                            </div>
+                        </div>
+                        <span id="dossierSafecoins" class="text-xl sm:text-2xl font-mono font-extrabold text-amber-400">0</span>
+                    </div>
+
+                    <div class="bg-cyan-950/25 border border-cyan-500/35 rounded-xl p-3.5 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-lg bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-300 text-lg shrink-0">
+                                🥫
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-mono uppercase text-cyan-300/80 font-bold">RACIONES</p>
+                                <p class="text-[11px] text-slate-400">Suministros</p>
+                            </div>
+                        </div>
+                        <span id="dossierRations" class="text-base sm:text-lg font-mono font-extrabold text-cyan-300">0</span>
+                    </div>
+                </div>
+
+                <!-- Poderes -->
+                <div class="bg-shelter-card/85 border border-shelter-border rounded-xl p-3.5">
+                    <h3 class="text-xs font-mono uppercase tracking-wider text-purple-400 font-bold flex items-center gap-1.5 mb-1.5">
+                        <span>⚡</span> Poderes / Habilidades
+                    </h3>
+                    <p id="dossierPowers" class="text-sm text-slate-200 leading-relaxed whitespace-pre-line"></p>
+                </div>
+
+                <!-- Inventario -->
+                <div class="bg-shelter-card/85 border border-shelter-border rounded-xl p-3.5">
+                    <h3 class="text-xs font-mono uppercase tracking-wider text-emerald-400 font-bold flex items-center gap-1.5 mb-2">
+                        <span>🎒</span> Inventario
+                    </h3>
+                    <div id="dossierInventoryList" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <!-- Información -->
+                <div class="bg-shelter-card/85 border border-shelter-border rounded-xl p-3.5">
+                    <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400 font-bold flex items-center gap-1.5 mb-1.5">
+                        <span>📋</span> Información
+                    </h3>
+                    <p id="dossierInfo" class="text-sm text-slate-300 leading-relaxed whitespace-pre-line"></p>
+                </div>
+
+                <!-- Acciones Admin dentro del Expediente -->
+                <div id="dossierAdminActions" class="hidden pt-2 border-t border-shelter-border flex gap-2.5">
+                    <button id="dossierEditBtn" type="button" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center gap-1.5">
+                        <span>✏️</span> Editar Residente y Roles
+                    </button>
+                    <button id="dossierDeleteBtn" type="button" class="bg-red-950/80 hover:bg-red-900 text-red-300 border border-red-700/60 font-semibold text-sm py-2.5 px-3.5 rounded-xl transition-colors" title="Eliminar residente">
+                        🗑️
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: FICHA DETALLADA DEL ARTÍCULO (AL TOCAR EMOJI) ==================== -->
+    <div id="itemDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm" onclick="closeModalOnBackdrop(event, 'itemDetailModal')">
+        <div class="bg-shelter-panel border border-emerald-500/40 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-modal">
+            <div class="relative bg-gradient-to-b from-slate-800/90 to-shelter-panel p-5 text-center border-b border-shelter-border">
+                <button type="button" onclick="closeModal('itemDetailModal')" class="absolute top-3.5 right-3.5 w-9 h-9 rounded-xl bg-slate-900/90 hover:bg-slate-700 text-slate-300 flex items-center justify-center border border-slate-700">
+                    ✕
+                </button>
+                <span id="itemDetailSlotTag" class="inline-block px-2.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-mono font-bold text-emerald-300 mb-3">
+                    ARTÍCULO #01
+                </span>
+                <div id="itemDetailEmoji" class="w-20 h-20 mx-auto rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-center text-5xl shadow-inner mb-3">
+                    🥫
+                </div>
+                <h3 id="itemDetailName" class="text-xl font-extrabold text-white break-words">
+                    Nombre del Artículo
+                </h3>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <div class="bg-shelter-card border border-shelter-border rounded-xl p-3.5">
+                    <p class="text-[11px] font-mono uppercase tracking-wider text-cyan-400 font-bold mb-1.5">
+                        ⚡ Función del Artículo
+                    </p>
+                    <p id="itemDetailFunc" class="text-sm text-slate-200 leading-relaxed whitespace-pre-line break-words">
+                        Descripción de función...
+                    </p>
+                </div>
+
+                <div class="bg-amber-950/25 border border-amber-500/35 rounded-xl p-3.5">
+                    <p class="text-[11px] font-mono uppercase tracking-wider text-amber-300 font-bold mb-1">
+                        🪙 Precio o Modo de Obtención
+                    </p>
+                    <p id="itemDetailPrice" class="text-sm font-mono font-bold text-amber-200 leading-relaxed whitespace-pre-line break-words">
+                        15 Safecoins
+                    </p>
+                </div>
+
+                <div id="itemDetailAdminActions" class="hidden pt-2 border-t border-shelter-border flex gap-2.5">
+                    <button id="itemDetailEditBtn" type="button" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center gap-1.5">
+                        <span>✏️</span> Editar Artículo
+                    </button>
+                    <button id="itemDetailDeleteBtn" type="button" class="bg-red-950/80 hover:bg-red-900 text-red-300 border border-red-700/60 font-semibold text-sm py-2.5 px-3.5 rounded-xl transition-colors">
+                        🗑️
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: DIRECTORIO DE HABITACIONES (SINCRONIZADO) ==================== -->
+    <div id="roomsDirectoryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-sm" onclick="closeModalOnBackdrop(event, 'roomsDirectoryModal')">
+        <div class="bg-shelter-panel border-2 border-emerald-500/45 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-modal">
+            <div class="sticky top-0 z-10 bg-shelter-panel/95 backdrop-blur-md p-4 sm:p-5 border-b border-shelter-border flex items-center justify-between gap-2">
+                <div>
+                    <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-400 font-bold block">
+                        SINCRONIZACIÓN AUTOMÁTICA CON RESIDENTES
+                    </span>
+                    <h3 class="text-lg font-black text-white flex items-center gap-2">
+                        <span>🛏️</span> HABITACIONES DEL REFUGIO (<span id="roomsModalTotalBadge">0</span>)
+                    </h3>
+                </div>
+                <button type="button" onclick="closeModal('roomsDirectoryModal')" class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-700 text-slate-300 flex items-center justify-center border border-slate-700">
+                    ✕
+                </button>
+            </div>
+
+            <div class="p-4 sm:p-5">
+                <p class="text-xs text-slate-400 mb-4">
+                    Cada residente registrado obtiene automáticamente su habitación asignada. Toca una habitación para abrir el perfil de su ocupante.
+                </p>
+                <div id="roomsGridContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 4: DETALLE / EDICIÓN DE SECTOR DEL MAPA ==================== -->
+    <div id="sectorDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm" onclick="closeModalOnBackdrop(event, 'sectorDetailModal')">
+        <div class="bg-shelter-panel border border-emerald-500/40 rounded-2xl max-w-md w-full p-5 shadow-2xl animate-modal">
+            <div class="flex items-start justify-between gap-3 pb-3 border-b border-shelter-border mb-4">
+                <div class="flex items-center gap-3">
+                    <div id="sectorModalIcon" class="w-12 h-12 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-2xl">
+                        🏭
+                    </div>
+                    <div>
+                        <span id="sectorModalZoneTag" class="text-[10px] font-mono uppercase text-emerald-400 font-bold block">
+                            SECTOR DEL REFUGIO
+                        </span>
+                        <h3 id="sectorModalName" class="text-lg font-extrabold text-white">
+                            Nombre del Sector
+                        </h3>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('sectorDetailModal')" class="text-slate-400 hover:text-white p-1">✕</button>
+            </div>
+
+            <!-- Vista normal del sector -->
+            <div id="sectorViewMode" class="space-y-3">
+                <div class="bg-shelter-card border border-shelter-border rounded-xl p-3.5">
+                    <p class="text-[10px] font-mono uppercase text-slate-400 font-bold mb-1">Descripción / Función del Área</p>
+                    <p id="sectorModalDesc" class="text-sm text-slate-200 leading-relaxed whitespace-pre-line">
+                        Área operativa del refugio.
+                    </p>
+                </div>
+
+                <div id="sectorAdminTriggerBox" class="hidden pt-2 flex gap-2">
+                    <button type="button" onclick="switchSectorToEditMode()" class="flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">
+                        ✏️ Editar Sector
+                    </button>
+                    <button id="sectorDeleteBtn" type="button" onclick="deleteCurrentSector()" class="py-2.5 px-3.5 rounded-xl bg-red-950/80 hover:bg-red-900 border border-red-700/50 text-red-300 text-xs font-bold">
+                        🗑️
+                    </button>
+                </div>
+            </div>
+
+            <!-- Formulario edición del sector (Solo Admin) -->
+            <form id="sectorEditForm" onsubmit="saveSectorEdit(event)" class="hidden space-y-3">
+                <div class="grid grid-cols-4 gap-2">
+                    <div class="col-span-1">
+                        <label class="block text-[10px] font-mono text-slate-300 mb-1">Emoji</label>
+                        <input type="text" id="editSectorEmoji" maxlength="4" required class="w-full text-center text-xl bg-slate-900 border border-shelter-border rounded-xl py-1.5 text-white">
+                    </div>
+                    <div class="col-span-3">
+                        <label class="block text-[10px] font-mono text-slate-300 mb-1">Nombre del Sector</label>
+                        <input type="text" id="editSectorName" required class="w-full bg-slate-900 border border-shelter-border rounded-xl px-3 py-2 text-sm text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-mono text-slate-300 mb-1">Zona en el Croquis</label>
+                    <select id="editSectorZone" class="w-full bg-slate-900 border border-shelter-border rounded-xl px-3 py-2 text-sm text-white">
+                        <option value="seguridad">Acceso y Seguridad</option>
+                        <option value="operaciones">Operaciones y Producción</option>
+                        <option value="convivencia">Convivencia y Recreación</option>
+                        <option value="expansion">Expansión / Sectores Personalizados</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-mono text-slate-300 mb-1">Descripción / Notas</label>
+                    <textarea id="editSectorDesc" rows="2" class="w-full bg-slate-900 border border-shelter-border rounded-xl px-3 py-2 text-sm text-white"></textarea>
+                </div>
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="cancelSectorEdit()" class="flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold">Cancelar</button>
+                    <button type="submit" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Guardar Sector</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 5: PIN DE ADMINISTRADOR ==================== -->
+    <div id="pinModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm" onclick="closeModalOnBackdrop(event, 'pinModal')">
+        <div class="bg-shelter-panel border border-shelter-border rounded-2xl max-w-sm w-full p-5 shadow-2xl animate-modal">
+            <div class="text-center mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-400 flex items-center justify-center mx-auto mb-3 text-2xl">
+                    🔐
+                </div>
+                <h3 class="text-lg font-bold text-white">Acceso de Administración</h3>
+                <p class="text-xs text-slate-400 mt-1">Ingresa el PIN para editar residentes, artículos y mapa.</p>
+                <p class="text-[11px] font-mono text-emerald-400 mt-1.5 bg-emerald-950/50 border border-emerald-500/30 rounded-lg py-1 px-2.5 inline-block">
+                    PIN por defecto: 1234
+                </p>
+            </div>
+
+            <input type="password" id="pinInput" inputmode="numeric" maxlength="8" placeholder="••••" 
+                onkeydown="if(event.key==='Enter') verifyPin()"
+                class="w-full text-center tracking-[0.5em] font-mono text-2xl bg-slate-900 border border-shelter-border rounded-xl py-3 text-white focus:outline-none focus:border-amber-500 mb-3">
+            
+            <p id="pinErrorMsg" class="hidden text-xs text-red-400 text-center mb-3 font-medium">PIN incorrecto. Intenta nuevamente.</p>
+
+            <div class="flex gap-2">
+                <button type="button" onclick="closeModal('pinModal')" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold">
+                    Cancelar
+                </button>
+                <button type="button" onclick="verifyPin()" class="flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-bold shadow-lg">
+                    Entrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 6: PANEL DE CONTROL ADMIN ==================== -->
+    <div id="adminControlModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm" onclick="closeModalOnBackdrop(event, 'adminControlModal')">
+        <div class="bg-shelter-panel border border-shelter-border rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 shadow-2xl animate-modal">
+            <div class="flex items-center justify-between pb-3 border-b border-shelter-border mb-4">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <span class="text-amber-400">⚙️</span> Control Central SAFE ROOM
+                </h3>
+                <button type="button" onclick="closeModal('adminControlModal')" class="text-slate-400 hover:text-white p-1">✕</button>
+            </div>
+
+            <div class="space-y-2.5 mb-5">
+                <label class="block text-xs font-mono uppercase text-slate-300 font-semibold">Nivel de Seguridad del Refugio</label>
+                <div class="grid grid-cols-1 gap-2">
+                    <button type="button" onclick="setAlertLevel('green')" class="flex items-center gap-2.5 p-2.5 rounded-xl bg-emerald-950/50 hover:bg-emerald-900/60 border border-emerald-500/40 text-left transition-colors">
+                        <span class="text-lg">🟢</span>
+                        <div>
+                            <p class="text-xs font-mono font-extrabold text-emerald-300">NIVEL VERDE — REFUGIO PROTEGIDO</p>
+                            <p class="text-[10px] text-emerald-200/75">PERÍMETRO SEGURO • SIN AMENAZAS</p>
+                        </div>
+                    </button>
+                    <button type="button" onclick="setAlertLevel('amber')" class="flex items-center gap-2.5 p-2.5 rounded-xl bg-amber-950/50 hover:bg-amber-900/60 border border-amber-500/40 text-left transition-colors">
+                        <span class="text-lg">⚠️</span>
+                        <div>
+                            <p class="text-xs font-mono font-extrabold text-amber-300">NIVEL ÁMBAR — ALERTA INTERMEDIA</p>
+                            <p class="text-[10px] text-amber-200/75">PRECAUCIÓN EN EL PERÍMETRO • VIGILANCIA ACTIVA</p>
+                        </div>
+                    </button>
+                    <button type="button" onclick="setAlertLevel('red')" class="flex items-center gap-2.5 p-2.5 rounded-xl bg-red-950/50 hover:bg-red-900/60 border border-red-500/40 text-left transition-colors">
+                        <span class="text-lg">🚨</span>
+                        <div>
+                            <p class="text-xs font-mono font-extrabold text-red-300">NIVEL ROJO — REFUGIO EN PELIGRO</p>
+                            <p class="text-[10px] text-red-200/75">BRECHA DE SEGURIDAD • ATAQUE EN CURSO</p>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-shelter-border space-y-2.5 mb-5">
+                <label class="block text-xs font-mono uppercase text-slate-300 font-semibold">Cambiar PIN de Admin</label>
+                <div class="flex gap-2">
+                    <input type="text" id="newPinInput" inputmode="numeric" maxlength="8" placeholder="Nuevo PIN" 
+                        class="flex-1 bg-slate-900 border border-shelter-border rounded-xl px-3 py-2 text-sm text-white font-mono">
+                    <button type="button" onclick="changeAdminPin()" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">
+                        Guardar
+                    </button>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-shelter-border flex flex-col gap-2">
+                <div class="flex gap-2">
+                    <button type="button" onclick="exportBackupData()" class="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-mono text-slate-200">
+                        📥 Exportar JSON
+                    </button>
+                    <button type="button" onclick="triggerImportBackup()" class="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-mono text-slate-200">
+                        📤 Importar JSON
+                    </button>
+                    <input type="file" id="importBackupInput" accept=".json" class="hidden" onchange="importBackupFile(event)">
+                </div>
+
+                <button type="button" onclick="lockAdminMode()" class="w-full mt-2 py-2.5 rounded-xl bg-red-950/70 hover:bg-red-900/80 border border-red-700/50 text-red-300 text-xs font-bold">
+                    🔒 Salir de Modo Administrador
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 7: CREAR / EDITAR RESIDENTE ==================== -->
+    <div id="residentFormModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-sm" onclick="closeModalOnBackdrop(event, 'residentFormModal')">
+        <div class="bg-shelter-panel border border-shelter-border rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-5 shadow-2xl animate-modal">
+            <div class="flex items-center justify-between pb-3 border-b border-shelter-border mb-4">
+                <h3 id="formModalTitle" class="text-base font-bold text-white">Nuevo Residente</h3>
+                <button type="button" onclick="closeModal('residentFormModal')" class="text-slate-400 hover:text-white p-1">✕</button>
+            </div>
+
+            <form id="residentForm" onsubmit="saveResidentForm(event)" class="space-y-4">
+                <input type="hidden" id="editResidentId">
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-mono text-emerald-300 mb-1">N° Residencia *</label>
+                        <input type="text" id="formResidenceNum" required placeholder="#01" 
+                            class="w-full bg-slate-900 border border-shelter-border rounded-xl px-3 py-2 text-sm text-emerald-400 font-mono font-bold focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-mono text-slate-300 mb-1">Cargo (Color de Tarjeta) *</label>
+                        <select id="formCargo" class="w-full bg-slate-900 border border-shelter-border rounded-xl px-2.5 py-2 text-sm text-white font-semibold focus:outline-none focus:border-emerald-500">
+                            <option value="Owner">👑 Owner (Dorado)</option>
+                            <option value="Co-owner">👑 Co-owner (Dorado)</option>
+                            <option value="Élite">🥈 Élite (Plateado)</option>
+                            <option value="Leñador">🪓 Leñador (Marrón)</option>
+                            <option value="Cheff">👨‍🍳 Cheff (Azul Celeste)</option>
+                            <option value="Residente">🛡️ Residente (Verde)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-mono text-slate-300 mb-1">Estado</label>
+                        <select id="formStatus" class="w-full bg-slate-900 border border-shelter-border rounded-xl px-2.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                            <option value="Activo">🟢 Activo</option>
+                            <option value="En Expedición">🧭 En Expedición</option>
+                            <option value="Herido">🩹 Herido</option>
+                            <option value="En Guardia">🛡️ En Guardia</option>
+                            <option value="Descansando">💤 Descansando</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Sección Dinámica de Roles (1 a 4) -->
+                <div class="bg-slate-900/75 border border-shelter-border rounded-xl p-3 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-xs font-mono uppercase font-bold text-emerald-400 block">
+                                Roles del Residente (<span id="activeRolesCountLabel">1</span>/4)
+                            </span>
+                            <span class="text-[10px] text-slate-400">El Rol 1 se muestra en la portada exterior</span>
+                        </div>
+                        
+                        <button type="button" id="addRoleSlotBtn" onclick="addRoleSlot()" 
+                            class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-mono font-bold shadow-md transition-all active:scale-95">
+                            <span class="text-sm leading-none">+</span> AÑADIR ROL
+                        </button>
+                    </div>
+
+                    <div id="dynamicRoleEditorsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
+
+                <!-- Safecoins (Número o Infinito ∞) y Raciones -->
+                <div class="bg-slate-900/75 border border-shelter-border rounded-xl p-3 space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-mono text-amber-400 font-bold mb-1">SAFECOINS 🪙</label>
+                            <div class="flex gap-1.5">
+                                <input type="number" id="formSafecoins" value="100" min="0" oninput="updateLiveSituationPreview()"
+                                    class="flex-1 min-w-0 bg-slate-950 border border-shelter-border rounded-xl px-3 py-2 text-sm text-amber-400 font-mono font-bold focus:outline-none focus:border-amber-500">
+                                <button type="button" id="toggleInfiniteCoinsBtn" onclick="toggleInfiniteSafecoins()" 
+                                    class="px-3 py-2 rounded-xl border font-mono text-xs font-extrabold transition-all shrink-0 bg-slate-800 border-slate-600 text-slate-300 hover:border-amber-400">
+                                    ∞ Infinito
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-mono text-cyan-400 font-bold mb-1">RACIONES 🥫</label>
+                            <select id="formRations" onchange="updateLiveSituationPreview()"
+                                class="w-full bg-slate-950 border border-shelter-border rounded-xl px-3 py-2 text-sm text-cyan-300 font-mono font-bold focus:outline-none focus:border-cyan-500">
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-mono text-slate-400">Situación de Recursos:</span>
+                        <span id="liveSituationBadge" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border"></span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-mono text-slate-300 mb-1">Poderes / Habilidades ⚡</label>
+                    <textarea id="formPowers" rows="2" placeholder="Habilidades especiales del residente..." 
+                        class="w-full bg-slate-900 border border-shelter-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-mono text-slate-300 mb-1">Inventario 🎒 (separado por comas)</label>
+                    <textarea id="formInventory" rows="2" placeholder="Ej. Llave Maestra, Espada Táctica, Radio, Botiquín" 
+                        class="w-full bg-slate-900 border border-shelter-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-mono text-slate-300 mb-1">Información 📋</label>
+                    <textarea id="formInfo" rows="2" placeholder="Notas o historia del residente en el Safe Room..." 
+                        class="w-full bg-slate-900 border border-shelter-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"></textarea>
+                </div>
+
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="closeModal('residentFormModal')" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-lg">
+                        Guardar Ficha
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 8: CREAR / EDITAR ARTÍCULO ==================== -->
+    <div id="itemFormModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-sm" onclick="closeModalOnBackdrop(event, 'itemFormModal')">
+        <div class="bg-shelter-panel border border-shelter-border rounded-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-5 shadow-2xl animate-modal">
+            <div class="flex items-center justify-between pb-3 border-b border-shelter-border mb-4">
+                <h3 id="itemFormModalTitle" class="text-base font-bold text-white">Nuevo Artículo del Refugio</h3>
+                <button type="button" onclick="closeModal('itemFormModal')" class="text-slate-400 hover:text-white p-1">✕</button>
+            </div>
+
+            <form id="itemForm" onsubmit="saveItemForm(event)" class="space-y-3.5">
+                <input type="hidden" id="editItemId">
+
+                <div class="grid grid-cols-4 gap-2.5">
+                    <div class="col-span-1">
+                        <label class="block text-[11px] font-mono text-emerald-300 mb-1">Emoji *</label>
+                        <input type="text" id="formItemEmoji" required maxlength="4" value="🥫" placeholder="🥫"
+                            class="w-full text-center text-2xl bg-slate-900 border border-shelter-border rounded-xl py-1.5 text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div class="col-span-3">
+                        <label class="block text-[11px] font-mono text-slate-300 mb-1">Nombre del Artículo *</label>
+                        <input type="text" id="formItemName" required placeholder="Ej. Latas de Conserva" 
+                            class="w-full bg-slate-900 border border-shelter-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-mono text-cyan-300 mb-1">Función del Artículo *</label>
+                    <textarea id="formItemFunction" rows="3" required placeholder="Describe qué efecto o utilidad tiene este artículo..." 
+                        class="w-full bg-slate-900 border border-shelter-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-mono text-amber-300 mb-1">Precio o Modo de Obtención *</label>
+                    <textarea id="formItemPrice" rows="2" required placeholder="Ej. 15 Safecoins o Exploración en Zona Norte" 
+                        class="w-full bg-slate-900 border border-shelter-border rounded-xl px-3 py-2 text-sm text-amber-300 font-medium focus:outline-none focus:border-amber-500"></textarea>
+                </div>
+
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="closeModal('itemFormModal')" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-lg">
+                        Guardar Artículo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 9: AÑADIR NUEVO SECTOR AL CROQUIS ==================== -->
+    <div id="addSectorModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm" onclick="closeModalOnBackdrop(event, 'addSectorModal')">
+        <div class="bg-shelter-panel border border-shelter-border rounded-2xl max-w-md w-full p-5 shadow-2xl animate-modal">
+            <div class="flex items-center justify-between pb-3 border-b border-shelter-border mb-4">
+                <h3 class="text-base font-bold text-white">Añadir Sector al Croquis</h3>
+                <button type="button" onclick="closeModal('addSectorModal')" class="text-slate-400 hover:text-white p-1">✕</button>
+            </div>
+            <form onsubmit="createNewSector(event)" class="space-y-3">
+                <div class="grid grid-cols-4 gap-2">
+                    <div class="col-span-1">
+                        <label class="block text-[10px] font-mono text-emerald-300 mb-1">Emoji</label>
+                        <input type="text" id="newSectorEmoji" value="🏗️" maxlength="4" required class="w-full text-center text-xl bg-slate-900 border border-shelter-border rounded-xl py-1.5 text-white">
+                    </div>
+                    <div class="col-span-3">
+                        <label class="block text-[10px] font-mono text-slate-300 mb-1">Nombre del Sector *</label>
+                        <input type="text" id="newSectorName" required placeholder="Ej. Enfermería / Laboratorio" class="w-full bg-slate-900 border border-shelter-border rounded-xl px-3 py-2 text-sm text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-mono text-slate-300 mb-1">Zona del Plano</label>
+                    <select id="newSectorZone" class="w-full bg-slate-900 border border-shelter-border rounded-xl px-3 py-2 text-sm text-white">
+                        <option value="seguridad">Acceso y Seguridad</option>
+                        <option value="operaciones">Operaciones y Producción</option>
+                        <option value="convivencia">Convivencia y Recreación</option>
+                        <option value="expansion" selected>Expansión / Sectores Personalizados</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-mono text-slate-300 mb-1">Descripción</label>
+                    <textarea id="newSectorDesc" rows="2" placeholder="Describe qué función cumple este sector..." class="w-full bg-slate-900 border border-shelter-border rounded-xl px-3 py-2 text-sm text-white"></textarea>
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeModal('addSectorModal')" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold">Cancelar</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Añadir al Mapa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== NOTIFICACIÓN TOAST ==================== -->
+    <div id="toastNotification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-800 border border-emerald-500/50 text-white text-xs font-semibold shadow-2xl items-center gap-2">
+        <span id="toastIcon">✅</span>
+        <span id="toastMessage">Guardado correctamente</span>
+    </div>
+
+    <!-- ==================== LÓGICA JAVASCRIPT ==================== -->
+    <script>
+        // Generador de avatares SVG en Data URI
+        function createDefaultAvatar(initials, bgHex) {
+            const safeInitials = (initials || 'SR').replace(/[^a-zA-Z0-9#]/g, '').slice(0, 2).toUpperCase() || 'SR';
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><rect width="240" height="240" fill="${bgHex}"/><circle cx="120" cy="92" r="42" fill="rgba(255,255,255,0.2)"/><path d="M48 225 C48 165, 192 165, 192 225" fill="rgba(255,255,255,0.2)"/><text x="120" y="138" font-family="sans-serif" font-size="70" font-weight="bold" fill="#ffffff" text-anchor="middle">${safeInitials}</text></svg>`;
+            return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+        }
+
+        // Temas visuales según el Cargo (6 opciones exactas)
+        const CARGO_THEMES = {
+            'Owner': {
+                icon: '👑',
+                cardClasses: 'bg-gradient-to-b from-amber-950/55 via-slate-900/95 to-amber-950/35 border-amber-400/75 hover:border-amber-300 shadow-amber-500/15',
+                badgeClasses: 'bg-amber-500/20 text-amber-300 border-amber-400/50',
+                photoBorder: 'border-amber-400/60',
+                modalBorder: 'border-amber-400/70'
+            },
+            'Co-owner': {
+                icon: '👑',
+                cardClasses: 'bg-gradient-to-b from-amber-950/50 via-slate-900/95 to-amber-950/30 border-amber-400/70 hover:border-amber-300 shadow-amber-500/15',
+                badgeClasses: 'bg-amber-500/20 text-amber-300 border-amber-400/50',
+                photoBorder: 'border-amber-400/60',
+                modalBorder: 'border-amber-400/70'
+            },
+            'Élite': {
+                icon: '🥈',
+                cardClasses: 'bg-gradient-to-b from-slate-700/45 via-slate-900/95 to-slate-800/60 border-slate-300/70 hover:border-white shadow-slate-300/10',
+                badgeClasses: 'bg-slate-300/20 text-slate-100 border-slate-300/50',
+                photoBorder: 'border-slate-300/60',
+                modalBorder: 'border-slate-300/70'
+            },
+            'Leñador': {
+                icon: '🪓',
+                cardClasses: 'bg-gradient-to-b from-orange-950/60 via-stone-900/95 to-amber-950/40 border-amber-700/80 hover:border-amber-500 shadow-amber-900/20',
+                badgeClasses: 'bg-amber-800/35 text-amber-200 border-amber-600/60',
+                photoBorder: 'border-amber-700/70',
+                modalBorder: 'border-amber-700/80'
+            },
+            'Cheff': {
+                icon: '👨‍🍳',
+                cardClasses: 'bg-gradient-to-b from-sky-950/55 via-slate-900/95 to-sky-950/30 border-sky-400/70 hover:border-sky-300 shadow-sky-500/15',
+                badgeClasses: 'bg-sky-400/20 text-sky-200 border-sky-400/50',
+                photoBorder: 'border-sky-400/60',
+                modalBorder: 'border-sky-400/70'
+            },
+            'Residente': {
+                icon: '🛡️',
+                cardClasses: 'bg-gradient-to-b from-emerald-950/45 via-slate-900/95 to-emerald-950/25 border-emerald-500/55 hover:border-emerald-400 shadow-emerald-500/10',
+                badgeClasses: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+                photoBorder: 'border-emerald-500/50',
+                modalBorder: 'border-emerald-500/60'
+            }
+        };
+
+        function getCargoTheme(cargoName) {
+            return CARGO_THEMES[cargoName] || CARGO_THEMES['Residente'];
+        }
+
+        // Configuración de los 3 niveles de seguridad
+        const ALERT_LEVELS = {
+            green: {
+                icon: '🟢',
+                mainTitle: 'REFUGIO PROTEGIDO',
+                subTitle: 'PERÍMETRO SEGURO • SIN AMENAZAS',
+                headerSub: 'PERÍMETRO SEGURO',
+                dotClass: 'bg-emerald-400',
+                shieldClasses: ['bg-emerald-500/15', 'border-emerald-500/40', 'text-emerald-400'],
+                bannerClasses: ['bg-emerald-950/50', 'border-emerald-500/40', 'text-emerald-200']
+            },
+            amber: {
+                icon: '⚠️',
+                mainTitle: 'ALERTA INTERMEDIA',
+                subTitle: 'PRECAUCIÓN EN EL PERÍMETRO • VIGILANCIA ACTIVA',
+                headerSub: 'ALERTA INTERMEDIA',
+                dotClass: 'bg-amber-400',
+                shieldClasses: ['bg-amber-500/15', 'border-amber-500/40', 'text-amber-400'],
+                bannerClasses: ['bg-amber-950/55', 'border-amber-500/50', 'text-amber-200']
+            },
+            red: {
+                icon: '🚨',
+                mainTitle: 'REFUGIO EN PELIGRO',
+                subTitle: 'BRECHA DE SEGURIDAD • ATAQUE EN CURSO',
+                headerSub: 'REFUGIO EN PELIGRO',
+                dotClass: 'bg-red-500',
+                shieldClasses: ['bg-red-500/15', 'border-red-500/40', 'text-red-400'],
+                bannerClasses: ['bg-red-950/65', 'border-red-500/60', 'text-red-200']
+            }
+        };
+
+        const DEFAULT_ITEMS = [
+            {
+                id: 'item-1',
+                emoji: '🥫',
+                name: 'Latas de Conserva',
+                func: 'Restaura energía vital y mantiene las raciones activas durante asedios o cuarentenas prolongadas en el refugio.',
+                price: '15 Safecoins en tienda o mediante exploración de zona'
+            }
+        ];
+
+        const DEFAULT_SECTORS = [
+            // Acceso y Seguridad
+            { id: 'sec-1', zone: 'seguridad', emoji: '🚪', name: 'Acceso / Entrada', desc: 'Compuerta blindada principal con escáner biométrico y control de ingreso al búnker.' },
+            { id: 'sec-2', zone: 'seguridad', emoji: '🖥️', name: 'Oficina de Administración', desc: 'Centro de mando de Owner y Co-owner. Controla sistemas, safecoins y seguridad.' },
+            { id: 'sec-3', zone: 'seguridad', emoji: '📡', name: 'Cabina de Comunicación', desc: 'Estación de radio de largo alcance, monitoreo de frecuencias y alertas externas.' },
+            { id: 'sec-4', zone: 'seguridad', emoji: '🚨', name: 'Salida de Emergencia', desc: 'Túnel subterráneo sellado para evacuación rápida en caso de brecha crítica.' },
+            // Operaciones y Producción
+            { id: 'sec-5', zone: 'operaciones', emoji: '🏭', name: 'Fábrica', desc: 'Taller de manufactura, herrería, reparación de equipo y procesamiento de madera.' },
+            { id: 'sec-6', zone: 'operaciones', emoji: '🍳', name: 'Cocina', desc: 'Área culinaria central operada por el Cheff para preparar raciones y suministros.' },
+            { id: 'sec-7', zone: 'operaciones', emoji: '🌱', name: 'Huerto', desc: 'Cultivos hidropónicos interiores con iluminación UV para cosecha continua.' },
+            { id: 'sec-8', zone: 'operaciones', emoji: '🖼️', name: 'Galería', desc: 'Sala de exhibición, archivos históricos, trofeos y registros del refugio.' },
+            // Convivencia y Recreación
+            { id: 'sec-9', zone: 'convivencia', emoji: '🛋️', name: 'Área Común', desc: 'Punto de encuentro social principal para reuniones y descanso de residentes.' },
+            { id: 'sec-10', zone: 'convivencia', emoji: '🎯', name: 'Grupo de Actividades', desc: 'Sala de dinámicas comunitarias, juegos tácticos y planificación de misiones.' },
+            { id: 'sec-11', zone: 'convivencia', emoji: '🌿', name: 'Jardín', desc: 'Domo botánico de oxigenación y relajación natural dentro del complejo.' },
+            { id: 'sec-12', zone: 'convivencia', emoji: '🏋️', name: 'Gimnasio', desc: 'Zona de entrenamiento físico y acondicionamiento de combate.' },
+            { id: 'sec-13', zone: 'convivencia', emoji: '⚽', name: 'Cancha', desc: 'Pista deportiva multiusos para torneos internos y recreación.' },
+            { id: 'sec-14', zone: 'convivencia', emoji: '🚿', name: 'Baños', desc: 'Instalaciones sanitarias y duchas con sistema de reciclaje de agua.' },
+            // 4 Espacios Vacíos Editables
+            { id: 'sec-empty-1', zone: 'expansion', emoji: '➕', name: 'Sector Disponible 1', desc: 'Espacio libre en el croquis listo para ser asignado por la administración.', isPlaceholder: true },
+            { id: 'sec-empty-2', zone: 'expansion', emoji: '➕', name: 'Sector Disponible 2', desc: 'Espacio libre en el croquis listo para ser asignado por la administración.', isPlaceholder: true },
+            { id: 'sec-empty-3', zone: 'expansion', emoji: '➕', name: 'Sector Disponible 3', desc: 'Espacio libre en el croquis listo para ser asignado por la administración.', isPlaceholder: true },
+            { id: 'sec-empty-4', zone: 'expansion', emoji: '➕', name: 'Sector Disponible 4', desc: 'Espacio libre en el croquis listo para ser asignado por la administración.', isPlaceholder: true }
+        ];
+
+        const DEFAULT_DATA = {
+            pin: '1234',
+            alertLevel: 'green',
+            items: DEFAULT_ITEMS,
+            sectors: DEFAULT_SECTORS,
+            residents: [
+                {
+                    id: 'res-1',
+                    residenceNumber: '#01',
+                    cargo: 'Owner',
+                    status: 'Activo',
+                    safecoins: '∞',
+                    rations: '∞ (Infinito)',
+                    roles: [
+                        { name: 'Qin Shi Huang', photo: createDefaultAvatar('QS', '#d97706') },
+                        { name: 'Isagi Yoichi', photo: createDefaultAvatar('IY', '#0284c7') },
+                        { name: 'Patrick Jane', photo: createDefaultAvatar('PJ', '#b45309') }
+                    ],
+                    powers: 'Visión Espacial Absoluta, Lectura Psicológica y Dominio Imperial.',
+                    inventory: ['Llave Maestra SAFE ROOM', 'Corona del Primer Emperador', 'Taza de Té', 'Rifle Táctico'],
+                    info: 'Owner y fundador principal de SAFE ROOM. Ocupa la Habitación #01 y administra todos los recursos del refugio.'
+                },
+                {
+                    id: 'res-2',
+                    residenceNumber: '#02',
+                    cargo: 'Co-owner',
+                    status: 'Activo',
+                    safecoins: '∞',
+                    rations: '∞ (Infinito)',
+                    roles: [
+                        { name: 'Sae Itoshi', photo: createDefaultAvatar('SI', '#d97706') },
+                        { name: 'Escanor', photo: createDefaultAvatar('ES', '#ea580c') }
+                    ],
+                    powers: 'Precisión Quirúrgica, Sol Crucificante y Supervisión Táctica.',
+                    inventory: ['Insignia Co-owner', 'Hacha Divina Rhitta', 'Comunicador Central'],
+                    info: 'Co-owner del refugio. Supervisa la defensa y las expediciones estratégicas desde la Habitación #02.'
+                },
+                {
+                    id: 'res-3',
+                    residenceNumber: '#03',
+                    cargo: 'Leñador',
+                    status: 'En Expedición',
+                    safecoins: 1200,
+                    rations: '21 - 30',
+                    roles: [
+                        { name: 'Inosuke Hashibira', photo: createDefaultAvatar('IH', '#92400e') }
+                    ],
+                    powers: 'Sentido del Tacto Salvaje, Fuerza Bruta y Tala de Alta Velocidad.',
+                    inventory: ['Espadas Dentadas Dobles', 'Hacha de Tala Pesada', 'Madera Reforzada x10'],
+                    info: 'Encargado de la recolección de madera y materiales para la Fábrica del refugio.'
+                }
+            ]
+        };
+
+        const MAX_ROLES_PER_RESIDENT = 4;
+        const MAX_CATALOG_ITEMS = 100;
+        const STORAGE_KEY = 'safe_room_v4';
+
+        let appState = loadAppState();
+        let isAdminUnlocked = false;
+        let currentPage = 'residents';
+        let formRolesDraft = [];
+        let isInfiniteCoinsDraft = false;
+        let currentEditingSectorId = null;
+
+        // Poblar el selector de RACIONES ('0', '1 - 10' ... '901 - 1000', más '∞ (Infinito)')
+        function populateRationsSelect() {
+            const select = document.getElementById('formRations');
+            if (!select) return;
+            let html = '<option value="0">0 Raciones</option>';
+            for (let start = 1; start <= 991; start += 10) {
+                const end = start + 9;
+                const label = `${start} - ${end}`;
+                html += `<option value="${label}">${label} Raciones</option>`;
+            }
+            html += '<option value="∞ (Infinito)">∞ (Infinito)</option>';
+            select.innerHTML = html;
+        }
+
+        function loadAppState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (!parsed.alertLevel || !ALERT_LEVELS[parsed.alertLevel]) parsed.alertLevel = 'green';
+                    if (!Array.isArray(parsed.items)) parsed.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+                    if (!Array.isArray(parsed.sectors)) parsed.sectors = JSON.parse(JSON.stringify(DEFAULT_SECTORS));
+                    if (!Array.isArray(parsed.residents)) parsed.residents = JSON.parse(JSON.stringify(DEFAULT_DATA.residents));
+                    return parsed;
+                }
+            } catch (e) {
+                console.error('Error leyendo almacenamiento local:', e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+
+        function saveAppState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                showToast('⚠️ Memoria llena: usa imágenes más ligeras', '⚠️');
+            }
+        }
+
+        // ==================== CAMBIO ENTRE PÁGINAS (RESIDENTES / ARTÍCULOS / MAPA) ====================
+        function switchPage(pageName) {
+            currentPage = pageName;
+            const pages = {
+                residents: document.getElementById('pageResidents'),
+                items: document.getElementById('pageItems'),
+                map: document.getElementById('pageMap')
+            };
+            const tabs = {
+                residents: document.getElementById('tabBtnResidents'),
+                items: document.getElementById('tabBtnItems'),
+                map: document.getElementById('tabBtnMap')
+            };
+
+            const activeClass = 'flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-[11px] sm:text-xs font-mono font-extrabold tracking-wider uppercase transition-all bg-emerald-600/25 border border-emerald-500/60 text-emerald-300 shadow-sm';
+            const inactiveClass = 'flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-[11px] sm:text-xs font-mono font-extrabold tracking-wider uppercase transition-all border border-transparent text-slate-400 hover:text-slate-200';
+
+            Object.keys(pages).forEach(key => {
+                if (key === pageName) {
+                    pages[key].classList.remove('hidden');
+                    tabs[key].className = activeClass;
+                } else {
+                    pages[key].classList.add('hidden');
+                    tabs[key].className = inactiveClass;
+                }
+            });
+
+            if (pageName === 'items') renderItems();
+            else if (pageName === 'map') renderMap();
+            else renderResidents();
+        }
+
+        // ==================== CÁLCULO AUTOMÁTICO DE SITUACIÓN DE RECURSOS ====================
+        function getMaxRationsFromRange(rangeStr) {
+            if (!rangeStr || rangeStr === '0') return 0;
+            if (String(rangeStr).includes('∞')) return Infinity;
+            const parts = String(rangeStr).split('-');
+            if (parts.length === 2) {
+                return parseInt(parts[1].trim(), 10) || 0;
+            }
+            return parseInt(rangeStr, 10) || 0;
+        }
+
+        function calculateSituation(safecoins, rationsRange) {
+            const isCoinsInf = String(safecoins).trim() === '∞';
+            const isRationsInf = String(rationsRange).includes('∞');
+            const coins = isCoinsInf ? Infinity : (Number(safecoins) || 0);
+            const maxRations = getMaxRationsFromRange(rationsRange);
+
+            if (isCoinsInf || isRationsInf) {
+                return {
+                    label: 'RECURSOS ILIMITADOS (ADMINISTRACIÓN)',
+                    shortLabel: 'RECURSOS ILIMITADOS',
+                    icon: '👑',
+                    boxClass: 'bg-amber-950/45 border-amber-400/55 text-amber-200',
+                    badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-400/50'
+                };
+            }
+            if (coins >= 50000 || maxRations >= 500) {
+                return {
+                    label: 'RESIDENTE DE MUCHOS RECURSOS',
+                    shortLabel: 'MUCHOS RECURSOS',
+                    icon: '💎',
+                    boxClass: 'bg-emerald-950/45 border-emerald-500/50 text-emerald-200',
+                    badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                };
+            }
+            if (coins >= 1000 || maxRations >= 25) {
+                return {
+                    label: 'RECURSOS ESTABLES',
+                    shortLabel: 'RECURSOS ESTABLES',
+                    icon: '🛡️',
+                    boxClass: 'bg-cyan-950/45 border-cyan-500/50 text-cyan-200',
+                    badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                };
+            }
+            if (coins >= 100 || maxRations >= 11) {
+                return {
+                    label: 'RECURSOS MODERADOS',
+                    shortLabel: 'MODERADOS',
+                    icon: '⚖️',
+                    boxClass: 'bg-blue-950/45 border-blue-500/45 text-blue-200',
+                    badgeClass: 'bg-blue-500/20 text-blue-300 border-blue-500/40'
+                };
+            }
+            return {
+                label: 'ESCASEZ DE RECURSOS / POBRE',
+                shortLabel: 'ESCASEZ / POBRE',
+                icon: '🆘',
+                boxClass: 'bg-red-950/55 border-red-500/60 text-red-200',
+                badgeClass: 'bg-red-500/25 text-red-300 border-red-500/50'
+            };
+        }
+
+        function formatSafecoinsDisplay(val) {
+            if (String(val).trim() === '∞') return '∞';
+            const num = Number(val);
+            return isNaN(num) ? '0' : num.toLocaleString('es-ES');
+        }
+
+        function updateLiveSituationPreview() {
+            const coinsVal = isInfiniteCoinsDraft ? '∞' : (document.getElementById('formSafecoins').value || 0);
+            const rationsVal = document.getElementById('formRations').value;
+            const sit = calculateSituation(coinsVal, rationsVal);
+            const badge = document.getElementById('liveSituationBadge');
+            badge.textContent = `${sit.icon} ${sit.label}`;
+            badge.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold border ${sit.badgeClass}`;
+        }
+
+        // ==================== RENDERIZADO PRINCIPAL ====================
+        function renderAll() {
+            renderAlertBanner();
+            renderResidents();
+            renderItems();
+            renderMap();
+            updateAdminUI();
+        }
+
+        function renderAlertBanner() {
+            const levelKey = ALERT_LEVELS[appState.alertLevel] ? appState.alertLevel : 'green';
+            const cfg = ALERT_LEVELS[levelKey];
+
+            document.getElementById('alertIcon').textContent = cfg.icon;
+            document.getElementById('alertMainTitle').textContent = cfg.mainTitle;
+            document.getElementById('alertSubTitle').textContent = cfg.subTitle;
+            document.getElementById('headerStatusSub').textContent = cfg.headerSub;
+
+            document.getElementById('alertBanner').className = `mt-2.5 px-3.5 py-2 rounded-xl border flex items-center justify-between gap-2 transition-colors duration-300 ${cfg.bannerClasses.join(' ')}`;
+            document.getElementById('headerStatusDot').className = `w-2 h-2 rounded-full animate-pulse-slow ${cfg.dotClass}`;
+            document.getElementById('headerShieldBox').className = `w-10 h-10 rounded-xl border flex items-center justify-center shadow-inner shrink-0 transition-colors ${cfg.shieldClasses.join(' ')}`;
+        }
+
+        function getStatusStyle(status) {
+            switch (status) {
+                case 'Herido':
+                    return { dot: 'bg-red-500', badge: 'bg-red-500/15 text-red-300 border-red-500/30' };
+                case 'En Expedición':
+                    return { dot: 'bg-cyan-400', badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' };
+                case 'En Guardia':
+                    return { dot: 'bg-amber-400', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30' };
+                case 'Descansando':
+                    return { dot: 'bg-slate-400', badge: 'bg-slate-500/15 text-slate-300 border-slate-500/30' };
+                default:
+                    return { dot: 'bg-emerald-500', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
+            }
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        // ==================== TAB 1: RESIDENTES ====================
+        function renderResidents() {
+            const grid = document.getElementById('residentsGrid');
+            const emptyState = document.getElementById('emptyState');
+            const countBadge = document.getElementById('residentCountBadge');
+            const query = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
+
+            const filtered = appState.residents.filter(r => {
+                const roleNames = (r.roles || []).map(role => (role.name || '').toLowerCase()).join(' ');
+                return roleNames.includes(query) ||
+                       (r.residenceNumber || '').toLowerCase().includes(query) ||
+                       (r.cargo || '').toLowerCase().includes(query);
+            });
+
+            countBadge.textContent = `${appState.residents.length} RESIDENTE${appState.residents.length === 1 ? '' : 'S'}`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = filtered.map(resident => {
+                const st = getStatusStyle(resident.status);
+                const cargoTheme = getCargoTheme(resident.cargo);
+                const activeRoles = (resident.roles && resident.roles.length > 0) ? resident.roles : [{ name: 'Residente', photo: '' }];
+                const mainRole = activeRoles[0];
+                const roleCount = activeRoles.length;
+                const roleBadgeLabel = roleCount === 1 ? '1 ROL' : `${roleCount} ROLES`;
+
+                const fallbackAvatar = createDefaultAvatar((mainRole.name || 'RS').slice(0, 2), '#059669');
+                const photoSrc = mainRole.photo || fallbackAvatar;
+
+                return `
+                <div onclick="openDossier('${escapeHtml(resident.id)}')" 
+                    class="group cursor-pointer border-2 rounded-2xl p-3 flex flex-col justify-between text-center transition-all duration-200 active:scale-[0.97] shadow-lg ${cargoTheme.cardClasses}">
+                    
+                    <div>
+                        <div class="relative w-full aspect-square mb-2.5 overflow-hidden rounded-xl bg-slate-950 border ${cargoTheme.photoBorder}">
+                            <img src="${photoSrc}" alt="${escapeHtml(mainRole.name)}" 
+                                onerror="this.src='${fallbackAvatar}'"
+                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                            
+                            <!-- Número de Residencia -->
+                            <div class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/80 backdrop-blur-sm border border-white/20 text-[11px] font-mono font-extrabold text-white">
+                                ${escapeHtml(resident.residenceNumber)}
+                            </div>
+
+                            <!-- Punto de Estado -->
+                            <span class="absolute top-2.5 right-2.5 w-3.5 h-3.5 rounded-full border-2 border-slate-900 ${st.dot} shadow" title="${escapeHtml(resident.status)}"></span>
+                            
+                            <!-- Contador exacto de roles -->
+                            <div class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded bg-black/80 backdrop-blur-sm border border-white/20 text-white text-[10px] font-mono font-bold">
+                                ${roleBadgeLabel}
+                            </div>
+                        </div>
+
+                        <h3 class="font-extrabold text-white text-sm sm:text-base truncate w-full">
+                            ${escapeHtml(mainRole.name || 'Sin Nombre')}
+                        </h3>
+
+                        <!-- Etiqueta de Cargo con Color Temático -->
+                        <div class="mt-1.5 flex justify-center">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-extrabold border ${cargoTheme.badgeClasses}">
+                                <span>${cargoTheme.icon}</span>
+                                <span>${escapeHtml(resident.cargo)}</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] font-mono">
+                        <span class="text-amber-300 font-bold">🪙 ${formatSafecoinsDisplay(resident.safecoins)}</span>
+                        <span class="text-slate-300 truncate max-w-[90px]">${escapeHtml(resident.status)}</span>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== EXPEDIENTE DETALLADO AL TOCAR RESIDENTE ====================
+        function openDossier(residentId) {
+            const resident = appState.residents.find(r => r.id === residentId);
+            if (!resident) return;
+
+            const st = getStatusStyle(resident.status);
+            const cargoTheme = getCargoTheme(resident.cargo);
+            const situation = calculateSituation(resident.safecoins, resident.rations);
+            const activeRoles = (resident.roles && resident.roles.length > 0) ? resident.roles : [{ name: 'Residente', photo: '' }];
+
+            // Aplicar borde del tema del cargo al modal
+            const modalShell = document.getElementById('dossierCardShell');
+            modalShell.className = `bg-shelter-panel border-2 rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto shadow-2xl animate-modal ${cargoTheme.modalBorder}`;
+
+            document.getElementById('dossierResidenceNum').textContent = `RESIDENCIA ${resident.residenceNumber}`;
+            
+            const cargoBadge = document.getElementById('dossierCargo');
+            cargoBadge.textContent = `${cargoTheme.icon} ${resident.cargo}`;
+            cargoBadge.className = `px-2.5 py-1 rounded-lg text-xs font-mono font-extrabold border ${cargoTheme.badgeClasses}`;
+
+            document.getElementById('dossierSafecoins').textContent = formatSafecoinsDisplay(resident.safecoins);
+            document.getElementById('dossierRations').textContent = resident.rations || '0';
+            document.getElementById('dossierPowers').textContent = resident.powers || 'Sin poderes registrados.';
+            document.getElementById('dossierInfo').textContent = resident.info || 'Sin notas adicionales.';
+
+            const statusBadge = document.getElementById('dossierStatusBadge');
+            statusBadge.textContent = `Estado: ${resident.status}`;
+            statusBadge.className = `px-2.5 py-1 rounded-lg text-xs font-semibold border ${st.badge}`;
+
+            const sitBox = document.getElementById('dossierSituationBox');
+            sitBox.className = `rounded-xl p-3.5 border flex items-center justify-between gap-3 transition-colors ${situation.boxClass}`;
+            document.getElementById('dossierSituationIcon').textContent = situation.icon;
+            document.getElementById('dossierSituationLabel').textContent = situation.label;
+
+            const rolesHeader = document.getElementById('dossierRolesHeader');
+            rolesHeader.textContent = activeRoles.length === 1 
+                ? 'Identidad / Rol Asignado (1)' 
+                : `Identidades / Roles Asignados (${activeRoles.length})`;
+
+            const dynamicGrid = document.getElementById('dossierDynamicRolesGrid');
+            if (activeRoles.length === 1) {
+                dynamicGrid.className = 'grid grid-cols-1 max-w-[200px] mx-auto gap-3';
+            } else if (activeRoles.length === 2) {
+                dynamicGrid.className = 'grid grid-cols-2 max-w-sm mx-auto gap-3';
+            } else {
+                dynamicGrid.className = 'grid grid-cols-2 max-w-md mx-auto gap-3';
+            }
+
+            const palette = ['#059669', '#0284c7', '#d97706', '#7c3aed'];
+            dynamicGrid.innerHTML = activeRoles.map((role, index) => {
+                const displayName = role.name && role.name.trim() ? role.name : `Rol ${index + 1}`;
+                const defaultSvg = createDefaultAvatar(displayName.slice(0, 2), palette[index % palette.length]);
+                const imgSrc = role.photo || defaultSvg;
+
+                return `
+                <div class="bg-slate-900/90 border ${index === 0 ? cargoTheme.photoBorder : 'border-slate-700/80'} rounded-xl p-2.5 flex flex-col items-center text-center shadow">
+                    <div class="w-full aspect-square rounded-lg overflow-hidden bg-slate-950 border border-slate-800 mb-2">
+                        <img src="${imgSrc}" alt="${escapeHtml(displayName)}" 
+                            onerror="this.src='${defaultSvg}'"
+                            class="w-full h-full object-cover">
+                    </div>
+                    <p class="text-xs sm:text-sm font-bold text-white leading-tight line-clamp-2">
+                        ${escapeHtml(displayName)}
+                    </p>
+                </div>
+                `;
+            }).join('');
+
+            const invContainer = document.getElementById('dossierInventoryList');
+            if (resident.inventory && resident.inventory.length > 0) {
+                invContainer.innerHTML = resident.inventory.map(item => `
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-emerald-500/30 text-emerald-200 text-xs font-medium flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                        ${escapeHtml(item)}
+                    </span>
+                `).join('');
+            } else {
+                invContainer.innerHTML = `<span class="text-xs text-slate-400 italic">Inventario vacío</span>`;
+            }
+
+            const adminActions = document.getElementById('dossierAdminActions');
+            if (isAdminUnlocked) {
+                adminActions.classList.remove('hidden');
+                document.getElementById('dossierEditBtn').onclick = () => {
+                    closeModal('dossierModal');
+                    openResidentForm(resident.id);
+                };
+                document.getElementById('dossierDeleteBtn').onclick = () => {
+                    deleteResident(resident.id);
+                };
+            } else {
+                adminActions.classList.add('hidden');
+            }
+
+            openModal('dossierModal');
+        }
+
+        // ==================== TAB 2: ARTÍCULOS (PORTADA LIMPIA + MODAL AL TOCAR) ====================
+        function renderItems() {
+            const grid = document.getElementById('itemsGrid');
+            const emptyState = document.getElementById('emptyItemsState');
+            const slotsBadge = document.getElementById('itemSlotsBadge');
+            const slotsBtnCounter = document.getElementById('itemSlotsBtnCounter');
+            const addItemBtn = document.getElementById('addItemMainBtn');
+
+            if (!grid) return;
+
+            const totalItems = appState.items.length;
+            if (slotsBadge) slotsBadge.textContent = `${totalItems} / ${MAX_CATALOG_ITEMS} ESPACIOS`;
+            if (slotsBtnCounter) slotsBtnCounter.textContent = `${totalItems} / ${MAX_CATALOG_ITEMS}`;
+
+            if (addItemBtn) {
+                if (totalItems >= MAX_CATALOG_ITEMS) {
+                    addItemBtn.disabled = true;
+                    addItemBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                } else {
+                    addItemBtn.disabled = false;
+                    addItemBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+            }
+
+            const query = (document.getElementById('itemSearchInput')?.value || '').toLowerCase().trim();
+            const filtered = appState.items.filter(item =>
+                (item.name || '').toLowerCase().includes(query) ||
+                (item.func || '').toLowerCase().includes(query)
+            );
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            // Portada minimalista: Solo el Emoji grande y el Nombre debajo
+            grid.innerHTML = filtered.map(item => {
+                const slotNum = String(appState.items.indexOf(item) + 1).padStart(2, '0');
+                return `
+                <button type="button" onclick="openItemDetailModal('${escapeHtml(item.id)}')" 
+                    class="group bg-shelter-card/95 hover:bg-slate-800 border border-shelter-border hover:border-emerald-500/60 rounded-2xl p-4 flex flex-col items-center justify-center text-center shadow-lg transition-all duration-200 active:scale-[0.96]">
+                    <span class="text-[10px] font-mono text-slate-500 self-end mb-1">#${slotNum}</span>
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-900/90 border border-slate-700/80 group-hover:border-emerald-500/50 flex items-center justify-center text-4xl sm:text-5xl mb-3 shadow-inner group-hover:scale-105 transition-transform">
+                        ${escapeHtml(item.emoji || '📦')}
+                    </div>
+                    <h3 class="text-sm sm:text-base font-extrabold text-white group-hover:text-emerald-300 leading-snug line-clamp-2 w-full">
+                        ${escapeHtml(item.name)}
+                    </h3>
+                </button>
+                `;
+            }).join('');
+        }
+
+        function openItemDetailModal(itemId) {
+            const item = appState.items.find(i => i.id === itemId);
+            if (!item) return;
+
+            const slotNum = String(appState.items.indexOf(item) + 1).padStart(2, '0');
+            document.getElementById('itemDetailSlotTag').textContent = `ARTÍCULO #${slotNum}`;
+            document.getElementById('itemDetailEmoji').textContent = item.emoji || '📦';
+            document.getElementById('itemDetailName').textContent = item.name;
+            document.getElementById('itemDetailFunc').textContent = item.func;
+            document.getElementById('itemDetailPrice').textContent = item.price;
+
+            const adminBox = document.getElementById('itemDetailAdminActions');
+            if (isAdminUnlocked) {
+                adminBox.classList.remove('hidden');
+                document.getElementById('itemDetailEditBtn').onclick = () => {
+                    closeModal('itemDetailModal');
+                    openItemForm(item.id);
+                };
+                document.getElementById('itemDetailDeleteBtn').onclick = () => {
+                    closeModal('itemDetailModal');
+                    deleteItem(item.id);
+                };
+            } else {
+                adminBox.classList.add('hidden');
+            }
+
+            openModal('itemDetailModal');
+        }
+
+        function openItemForm(itemId = null) {
+            if (!isAdminUnlocked) return;
+
+            const title = document.getElementById('itemFormModalTitle');
+            const idInput = document.getElementById('editItemId');
+
+            if (itemId) {
+                const item = appState.items.find(i => i.id === itemId);
+                if (!item) return;
+                title.textContent = 'Editar Artículo';
+                idInput.value = item.id;
+                document.getElementById('formItemEmoji').value = item.emoji || '📦';
+                document.getElementById('formItemName').value = item.name;
+                document.getElementById('formItemFunction').value = item.func;
+                document.getElementById('formItemPrice').value = item.price;
+            } else {
+                if (appState.items.length >= MAX_CATALOG_ITEMS) {
+                    showToast(`Límite alcanzado (${MAX_CATALOG_ITEMS} espacios)`, '⚠️');
+                    return;
+                }
+                title.textContent = `Añadir Artículo (${appState.items.length + 1} / ${MAX_CATALOG_ITEMS})`;
+                idInput.value = '';
+                document.getElementById('itemForm').reset();
+                document.getElementById('formItemEmoji').value = '📦';
+            }
+
+            openModal('itemFormModal');
+        }
+
+        function saveItemForm(event) {
+            event.preventDefault();
+            const id = document.getElementById('editItemId').value;
+            const emoji = document.getElementById('formItemEmoji').value.trim() || '📦';
+            const name = document.getElementById('formItemName').value.trim();
+            const func = document.getElementById('formItemFunction').value.trim();
+            const price = document.getElementById('formItemPrice').value.trim();
+
+            if (id) {
+                const index = appState.items.findIndex(i => i.id === id);
+                if (index !== -1) {
+                    appState.items[index] = { ...appState.items[index], emoji, name, func, price };
+                    showToast(`Artículo "${name}" actualizado`, '✅');
+                }
+            } else {
+                if (appState.items.length >= MAX_CATALOG_ITEMS) {
+                    showToast(`Límite máximo de ${MAX_CATALOG_ITEMS} artículos alcanzado`, '⚠️');
+                    return;
+                }
+                appState.items.push({
+                    id: 'item-' + Date.now(),
+                    emoji,
+                    name,
+                    func,
+                    price
+                });
+                showToast(`Artículo "${name}" añadido`, '📦');
+            }
+
+            saveAppState();
+            renderItems();
+            closeModal('itemFormModal');
+        }
+
+        function deleteItem(itemId) {
+            const index = appState.items.findIndex(i => i.id === itemId);
+            if (index !== -1) {
+                const removed = appState.items[index].name;
+                appState.items.splice(index, 1);
+                saveAppState();
+                renderItems();
+                showToast(`"${removed}" eliminado`, '🗑️');
+            }
+        }
+
+        // ==================== TAB 3: MAPA / CROQUIS DEL REFUGIO ====================
+        const ZONE_LABELS = {
+            seguridad: { title: 'ZONA A • ACCESO Y SEGURIDAD', color: 'text-amber-400' },
+            operaciones: { title: 'ZONA B • OPERACIONES Y PRODUCCIÓN', color: 'text-cyan-400' },
+            convivencia: { title: 'ZONA C • CONVIVENCIA Y RECREACIÓN', color: 'text-emerald-400' },
+            expansion: { title: 'ZONA D • EXPANSIÓN / SECTORES EDITABLES', color: 'text-slate-400' }
+        };
+
+        function renderMap() {
+            const totalResidents = appState.residents.length;
+            const syncCounter = document.getElementById('mapRoomsSyncCounter');
+            const hubBadge = document.getElementById('roomsHubCountBadge');
+            const maxNumLabel = document.getElementById('roomsMaxNumLabel');
+
+            if (syncCounter) syncCounter.textContent = `${totalResidents} HABITACIONES ACTIVAS`;
+            if (hubBadge) hubBadge.textContent = `${totalResidents} HABITACIÓN${totalResidents === 1 ? '' : 'ES'}`;
+            if (maxNumLabel) maxNumLabel.textContent = String(Math.max(1, totalResidents)).padStart(2, '0');
+
+            const container = document.getElementById('mapSectorsContainer');
+            if (!container) return;
+
+            const zoneKeys = ['seguridad', 'operaciones', 'convivencia', 'expansion'];
+            container.innerHTML = zoneKeys.map(zKey => {
+                const zoneSectors = appState.sectors.filter(s => s.zone === zKey);
+                if (zoneSectors.length === 0) return '';
+
+                const zMeta = ZONE_LABELS[zKey];
+                return `
+                <div class="bg-slate-950/65 border border-emerald-500/20 rounded-xl p-3">
+                    <p class="text-[10px] font-mono font-extrabold tracking-widest uppercase mb-2.5 ${zMeta.color}">
+                        ${zMeta.title}
+                    </p>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        ${zoneSectors.map(sec => `
+                            <button type="button" onclick="openSectorModal('${escapeHtml(sec.id)}')" 
+                                class="flex items-center gap-2 p-2.5 rounded-xl text-left transition-all active:scale-95 ${sec.isPlaceholder 
+                                    ? 'bg-slate-900/40 hover:bg-slate-800/70 border border-dashed border-slate-600/80 text-slate-400' 
+                                    : 'bg-slate-900/90 hover:bg-slate-800 border border-emerald-500/30 hover:border-emerald-400 text-white shadow'}">
+                                <span class="text-lg shrink-0">${escapeHtml(sec.emoji || '📍')}</span>
+                                <span class="text-xs font-bold leading-tight line-clamp-2">${escapeHtml(sec.name)}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // Modal dinámico de HABITACIONES (1 a 1 con los residentes)
+        function openRoomsModal() {
+            const container = document.getElementById('roomsGridContainer');
+            const totalBadge = document.getElementById('roomsModalTotalBadge');
+            const residents = appState.residents;
+
+            totalBadge.textContent = residents.length;
+
+            if (residents.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 col-span-full text-center py-6">No hay residentes registrados aún.</p>`;
+            } else {
+                container.innerHTML = residents.map((res, idx) => {
+                    const roomNum = String(idx + 1).padStart(2, '0');
+                    const mainRole = (res.roles && res.roles.length > 0) ? res.roles[0] : { name: 'Residente', photo: '' };
+                    const cargoTheme = getCargoTheme(res.cargo);
+                    const fallback = createDefaultAvatar((mainRole.name || 'H').slice(0, 2), '#059669');
+
+                    return `
+                    <button type="button" onclick="closeModal('roomsDirectoryModal'); openDossier('${escapeHtml(res.id)}')" 
+                        class="flex items-center gap-3 p-3 rounded-xl bg-shelter-card hover:bg-slate-800 border border-emerald-500/30 hover:border-emerald-400 text-left transition-all active:scale-[0.98]">
+                        <img src="${mainRole.photo || fallback}" alt="${escapeHtml(mainRole.name)}" 
+                            onerror="this.src='${fallback}'"
+                            class="w-12 h-12 rounded-xl object-cover border ${cargoTheme.photoBorder} shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <span class="text-[10px] font-mono font-extrabold text-emerald-400 uppercase block">
+                                HABITACIÓN #${roomNum}
+                            </span>
+                            <p class="text-sm font-extrabold text-white truncate">
+                                ${escapeHtml(mainRole.name)}
+                            </p>
+                            <span class="text-[10px] font-mono text-slate-400 block truncate">
+                                ${escapeHtml(res.residenceNumber)} • ${escapeHtml(res.cargo)}
+                            </span>
+                        </div>
+                    </button>
+                    `;
+                }).join('');
+            }
+
+            openModal('roomsDirectoryModal');
+        }
+
+        function openSectorModal(sectorId) {
+            const sec = appState.sectors.find(s => s.id === sectorId);
+            if (!sec) return;
+            currentEditingSectorId = sec.id;
+
+            document.getElementById('sectorModalIcon').textContent = sec.emoji || '📍';
+            document.getElementById('sectorModalName').textContent = sec.name;
+            document.getElementById('sectorModalDesc').textContent = sec.desc || 'Sector operativo del refugio.';
+            document.getElementById('sectorModalZoneTag').textContent = (ZONE_LABELS[sec.zone]?.title) || 'SECTOR DEL REFUGIO';
+
+            document.getElementById('sectorViewMode').classList.remove('hidden');
+            document.getElementById('sectorEditForm').classList.add('hidden');
+
+            const adminBox = document.getElementById('sectorAdminTriggerBox');
+            if (isAdminUnlocked) {
+                adminBox.classList.remove('hidden');
+            } else {
+                adminBox.classList.add('hidden');
+            }
+
+            openModal('sectorDetailModal');
+        }
+
+        function switchSectorToEditMode() {
+            const sec = appState.sectors.find(s => s.id === currentEditingSectorId);
+            if (!sec) return;
+
+            document.getElementById('editSectorEmoji').value = sec.emoji || '📍';
+            document.getElementById('editSectorName').value = sec.name;
+            document.getElementById('editSectorZone').value = sec.zone || 'operaciones';
+            document.getElementById('editSectorDesc').value = sec.desc || '';
+
+            document.getElementById('sectorViewMode').classList.add('hidden');
+            document.getElementById('sectorEditForm').classList.remove('hidden');
+        }
+
+        function cancelSectorEdit() {
+            document.getElementById('sectorEditForm').classList.add('hidden');
+            document.getElementById('sectorViewMode').classList.remove('hidden');
+        }
+
+        function saveSectorEdit(event) {
+            event.preventDefault();
+            const index = appState.sectors.findIndex(s => s.id === currentEditingSectorId);
+            if (index === -1) return;
+
+            const emoji = document.getElementById('editSectorEmoji').value.trim() || '📍';
+            const name = document.getElementById('editSectorName').value.trim();
+            const zone = document.getElementById('editSectorZone').value;
+            const desc = document.getElementById('editSectorDesc').value.trim();
+
+            appState.sectors[index] = {
+                ...appState.sectors[index],
+                emoji,
+                name,
+                zone,
+                desc,
+                isPlaceholder: false
+            };
+
+            saveAppState();
+            renderMap();
+            closeModal('sectorDetailModal');
+            showToast(`Sector "${name}" actualizado`, '🗺️');
+        }
+
+        function deleteCurrentSector() {
+            const index = appState.sectors.findIndex(s => s.id === currentEditingSectorId);
+            if (index !== -1) {
+                const name = appState.sectors[index].name;
+                appState.sectors.splice(index, 1);
+                saveAppState();
+                renderMap();
+                closeModal('sectorDetailModal');
+                showToast(`Sector "${name}" eliminado`, '🗑️');
+            }
+        }
+
+        function openAddSectorModal() {
+            if (!isAdminUnlocked) return;
+            document.getElementById('newSectorEmoji').value = '🏗️';
+            document.getElementById('newSectorName').value = '';
+            document.getElementById('newSectorDesc').value = '';
+            openModal('addSectorModal');
+        }
+
+        function createNewSector(event) {
+            event.preventDefault();
+            const emoji = document.getElementById('newSectorEmoji').value.trim() || '🏗️';
+            const name = document.getElementById('newSectorName').value.trim();
+            const zone = document.getElementById('newSectorZone').value;
+            const desc = document.getElementById('newSectorDesc').value.trim() || 'Sector operativo añadido al croquis.';
+
+            appState.sectors.push({
+                id: 'sec-' + Date.now(),
+                emoji,
+                name,
+                zone,
+                desc,
+                isPlaceholder: false
+            });
+
+            saveAppState();
+            renderMap();
+            closeModal('addSectorModal');
+            showToast(`Sector "${name}" añadido al plano`, '🗺️');
+        }
+
+        // ==================== MODO ADMINISTRADOR ====================
+        function handleAdminButtonClick() {
+            if (isAdminUnlocked) {
+                openAdminModal();
+            } else {
+                document.getElementById('pinInput').value = '';
+                document.getElementById('pinErrorMsg').classList.add('hidden');
+                openModal('pinModal');
+                setTimeout(() => document.getElementById('pinInput').focus(), 100);
+            }
+        }
+
+        function verifyPin() {
+            const entered = document.getElementById('pinInput').value.trim();
+            if (entered === appState.pin) {
+                isAdminUnlocked = true;
+                closeModal('pinModal');
+                updateAdminUI();
+                showToast('Modo Administrador activado', '🔓');
+            } else {
+                document.getElementById('pinErrorMsg').classList.remove('hidden');
+            }
+        }
+
+        function lockAdminMode() {
+            isAdminUnlocked = false;
+            closeModal('adminControlModal');
+            updateAdminUI();
+            showToast('Modo Administrador cerrado', '🔒');
+        }
+
+        function updateAdminUI() {
+            const btn = document.getElementById('adminToggleBtn');
+            const btnText = document.getElementById('adminBtnText');
+            const addBtn = document.getElementById('addResidentMainBtn');
+            const addItemBtn = document.getElementById('addItemMainBtn');
+            const addSectorBtn = document.getElementById('addCustomSectorBtn');
+            const editAlertBtn = document.getElementById('editAlertQuickBtn');
+
+            if (isAdminUnlocked) {
+                btn.classList.remove('bg-slate-800/90', 'border-slate-600/70', 'text-slate-200');
+                btn.classList.add('bg-amber-600/25', 'border-amber-500', 'text-amber-300');
+                btnText.textContent = 'PANEL ADMIN';
+                addBtn.classList.remove('hidden');
+                addBtn.classList.add('flex');
+                addItemBtn.classList.remove('hidden');
+                addItemBtn.classList.add('flex');
+                addSectorBtn.classList.remove('hidden');
+                addSectorBtn.classList.add('flex');
+                editAlertBtn.classList.remove('hidden');
+            } else {
+                btn.classList.add('bg-slate-800/90', 'border-slate-600/70', 'text-slate-200');
+                btn.classList.remove('bg-amber-600/25', 'border-amber-500', 'text-amber-300');
+                btnText.textContent = 'ADMIN';
+                addBtn.classList.add('hidden');
+                addBtn.classList.remove('flex');
+                addItemBtn.classList.add('hidden');
+                addItemBtn.classList.remove('flex');
+                addSectorBtn.classList.add('hidden');
+                addSectorBtn.classList.remove('flex');
+                editAlertBtn.classList.add('hidden');
+            }
+        }
+
+        function openAdminModal() {
+            openModal('adminControlModal');
+        }
+
+        function setAlertLevel(levelKey) {
+            if (!ALERT_LEVELS[levelKey]) return;
+            appState.alertLevel = levelKey;
+            saveAppState();
+            renderAlertBanner();
+            closeModal('adminControlModal');
+            showToast(`Estado: ${ALERT_LEVELS[levelKey].mainTitle}`, ALERT_LEVELS[levelKey].icon);
+        }
+
+        function changeAdminPin() {
+            const newPin = document.getElementById('newPinInput').value.trim();
+            if (newPin.length < 4) {
+                showToast('El PIN debe tener al menos 4 dígitos', '⚠️');
+                return;
+            }
+            appState.pin = newPin;
+            saveAppState();
+            document.getElementById('newPinInput').value = '';
+            showToast('PIN actualizado correctamente', '🔐');
+        }
+
+        // ==================== FORMULARIO DE RESIDENTES (1 A 4 ROLES + SAFECOINS INFINITOS) ====================
+        function syncInfiniteSafecoinsUI() {
+            const input = document.getElementById('formSafecoins');
+            const btn = document.getElementById('toggleInfiniteCoinsBtn');
+            if (isInfiniteCoinsDraft) {
+                input.disabled = true;
+                input.placeholder = '∞';
+                input.value = '';
+                btn.className = 'px-3 py-2 rounded-xl border font-mono text-xs font-extrabold transition-all shrink-0 bg-amber-500/25 border-amber-400 text-amber-300 shadow';
+                btn.textContent = '∞ ACTIVO';
+            } else {
+                input.disabled = false;
+                input.placeholder = '100';
+                if (!input.value) input.value = 100;
+                btn.className = 'px-3 py-2 rounded-xl border font-mono text-xs font-extrabold transition-all shrink-0 bg-slate-800 border-slate-600 text-slate-300 hover:border-amber-400';
+                btn.textContent = '∞ Infinito';
+            }
+            updateLiveSituationPreview();
+        }
+
+        function toggleInfiniteSafecoins() {
+            isInfiniteCoinsDraft = !isInfiniteCoinsDraft;
+            syncInfiniteSafecoinsUI();
+        }
+
+        function syncDraftNamesFromDOM() {
+            formRolesDraft.forEach((role, idx) => {
+                const nameInput = document.getElementById(`draftRoleName_${idx}`);
+                const urlInput = document.getElementById(`draftRoleUrl_${idx}`);
+                if (nameInput) role.name = nameInput.value;
+                if (urlInput && urlInput.value.trim()) {
+                    role.photo = urlInput.value.trim();
+                }
+            });
+        }
+
+        function addRoleSlot() {
+            syncDraftNamesFromDOM();
+            if (formRolesDraft.length >= MAX_ROLES_PER_RESIDENT) {
+                showToast(`Máximo ${MAX_ROLES_PER_RESIDENT} roles por residente`, '⚠️');
+                return;
+            }
+            formRolesDraft.push({ name: '', photo: '' });
+            renderRoleEditors();
+        }
+
+        function removeRoleSlot(index) {
+            syncDraftNamesFromDOM();
+            if (formRolesDraft.length <= 1) return;
+            formRolesDraft.splice(index, 1);
+            renderRoleEditors();
+        }
+
+        function renderRoleEditors() {
+            const container = document.getElementById('dynamicRoleEditorsContainer');
+            const addBtn = document.getElementById('addRoleSlotBtn');
+            const countLabel = document.getElementById('activeRolesCountLabel');
+
+            countLabel.textContent = formRolesDraft.length;
+
+            if (formRolesDraft.length >= MAX_ROLES_PER_RESIDENT) {
+                addBtn.classList.add('hidden');
+                addBtn.classList.remove('flex');
+            } else {
+                addBtn.classList.remove('hidden');
+                addBtn.classList.add('flex');
+            }
+
+            if (formRolesDraft.length === 1) {
+                container.className = 'grid grid-cols-1 max-w-[250px] mx-auto gap-3';
+            } else {
+                container.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+            }
+
+            const defaultColors = ['#059669', '#0284c7', '#d97706', '#7c3aed'];
+
+            container.innerHTML = formRolesDraft.map((role, idx) => {
+                const isPrimary = idx === 0;
+                const fallback = createDefaultAvatar(`R${idx + 1}`, defaultColors[idx % defaultColors.length]);
+                const previewSrc = role.photo || fallback;
+                const isHttpUrl = role.photo && role.photo.startsWith('http');
+
+                return `
+                <div class="relative bg-shelter-card border ${isPrimary ? 'border-emerald-500/40' : 'border-slate-700/80'} rounded-xl p-2.5 flex flex-col items-center text-center">
+                    ${!isPrimary ? `
+                        <button type="button" onclick="removeRoleSlot(${idx})" title="Quitar este rol"
+                            class="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-red-950/90 hover:bg-red-800 border border-red-600/60 text-red-200 text-xs font-bold flex items-center justify-center transition-colors">
+                            ✕
+                        </button>
+                    ` : ''}
+
+                    <span class="text-[10px] font-mono font-bold ${isPrimary ? 'text-emerald-400' : 'text-slate-300'} mb-1.5">
+                        ${isPrimary ? 'ROL 1 (PORTADA) *' : `ROL ${idx + 1} *`}
+                    </span>
+
+                    <img id="draftRolePreview_${idx}" src="${previewSrc}" alt="Rol ${idx + 1}" 
+                        onerror="this.src='${fallback}'"
+                        class="w-16 h-16 rounded-xl object-cover border border-slate-600 mb-2 bg-slate-800">
+
+                    <label class="px-2.5 py-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/40 text-emerald-200 text-[11px] font-semibold cursor-pointer mb-1.5 transition-colors">
+                        📷 Galería
+                        <input type="file" accept="image/*" class="hidden" onchange="handleDynamicRolePhotoUpload(event, ${idx})">
+                    </label>
+
+                    <input type="text" id="draftRoleName_${idx}" value="${escapeHtml(role.name)}" required 
+                        placeholder="Nombre Personaje ${idx + 1}" 
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white text-center mb-1.5 focus:outline-none focus:border-emerald-500">
+
+                    <input type="url" id="draftRoleUrl_${idx}" value="${isHttpUrl ? escapeHtml(role.photo) : ''}" 
+                        oninput="handleRoleUrlChange(${idx}, this.value)"
+                        placeholder="O pega enlace URL de foto..." 
+                        class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-[10px] text-slate-300 text-center focus:outline-none focus:border-cyan-500">
+                </div>
+                `;
+            }).join('');
+        }
+
+        function handleRoleUrlChange(idx, urlVal) {
+            const trimmed = urlVal.trim();
+            if (formRolesDraft[idx]) {
+                formRolesDraft[idx].photo = trimmed;
+                const previewEl = document.getElementById(`draftRolePreview_${idx}`);
+                if (previewEl && trimmed) {
+                    previewEl.src = trimmed;
+                }
+            }
+        }
+
+        function handleDynamicRolePhotoUpload(event, roleIndex) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            syncDraftNamesFromDOM();
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxSize = 280;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > maxSize) {
+                            height *= maxSize / width;
+                            width = maxSize;
+                        }
+                    } else {
+                        if (height > maxSize) {
+                            width *= maxSize / height;
+                            height = maxSize;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const compressedBase64 = canvas.toDataURL('image/jpeg', 0.78);
+                    if (formRolesDraft[roleIndex]) {
+                        formRolesDraft[roleIndex].photo = compressedBase64;
+                        const previewEl = document.getElementById(`draftRolePreview_${roleIndex}`);
+                        const urlEl = document.getElementById(`draftRoleUrl_${roleIndex}`);
+                        if (previewEl) previewEl.src = compressedBase64;
+                        if (urlEl) urlEl.value = '';
+                    }
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function openResidentForm(residentId = null) {
+            const title = document.getElementById('formModalTitle');
+            const idInput = document.getElementById('editResidentId');
+
+            if (residentId) {
+                const res = appState.residents.find(r => r.id === residentId);
+                if (!res) return;
+                title.textContent = `Editar Residencia ${res.residenceNumber}`;
+                idInput.value = res.id;
+                document.getElementById('formResidenceNum').value = res.residenceNumber;
+                document.getElementById('formCargo').value = CARGO_THEMES[res.cargo] ? res.cargo : 'Residente';
+                document.getElementById('formStatus').value = res.status;
+
+                isInfiniteCoinsDraft = String(res.safecoins).trim() === '∞';
+                if (!isInfiniteCoinsDraft) {
+                    document.getElementById('formSafecoins').value = Number(res.safecoins) || 0;
+                }
+
+                document.getElementById('formRations').value = res.rations || '0';
+                document.getElementById('formPowers').value = res.powers;
+                document.getElementById('formInventory').value = (res.inventory || []).join(', ');
+                document.getElementById('formInfo').value = res.info;
+
+                const existingRoles = (res.roles && res.roles.length > 0) ? res.roles : [{ name: '', photo: '' }];
+                formRolesDraft = existingRoles.slice(0, MAX_ROLES_PER_RESIDENT).map(r => ({ name: r.name || '', photo: r.photo || '' }));
+            } else {
+                const nextNum = String(appState.residents.length + 1).padStart(2, '0');
+                title.textContent = 'Registrar Nuevo Residente';
+                idInput.value = '';
+                document.getElementById('residentForm').reset();
+                document.getElementById('formResidenceNum').value = `#${nextNum}`;
+                document.getElementById('formCargo').value = 'Residente';
+                isInfiniteCoinsDraft = false;
+                document.getElementById('formSafecoins').value = 100;
+                document.getElementById('formRations').value = '1 - 10';
+
+                formRolesDraft = [{ name: '', photo: '' }];
+            }
+
+            syncInfiniteSafecoinsUI();
+            renderRoleEditors();
+            openModal('residentFormModal');
+        }
+
+        function saveResidentForm(event) {
+            event.preventDefault();
+            syncDraftNamesFromDOM();
+
+            const id = document.getElementById('editResidentId').value;
+            let residenceNumber = document.getElementById('formResidenceNum').value.trim();
+            if (!residenceNumber.startsWith('#')) {
+                residenceNumber = '#' + residenceNumber;
+            }
+            const cargo = document.getElementById('formCargo').value;
+            const status = document.getElementById('formStatus').value;
+            const safecoins = isInfiniteCoinsDraft ? '∞' : (parseInt(document.getElementById('formSafecoins').value, 10) || 0);
+            const rations = document.getElementById('formRations').value;
+            const powers = document.getElementById('formPowers').value.trim();
+            const rawInventory = document.getElementById('formInventory').value;
+            const inventory = rawInventory.split(',').map(i => i.trim()).filter(i => i.length > 0);
+            const info = document.getElementById('formInfo').value.trim();
+
+            const defaultColors = ['#059669', '#0284c7', '#d97706', '#7c3aed'];
+            const finalRoles = formRolesDraft.map((r, idx) => {
+                const cleanName = r.name.trim() || `Personaje ${idx + 1}`;
+                return {
+                    name: cleanName,
+                    photo: r.photo || createDefaultAvatar(cleanName.slice(0, 2), defaultColors[idx % defaultColors.length])
+                };
+            });
+
+            if (id) {
+                const index = appState.residents.findIndex(r => r.id === id);
+                if (index !== -1) {
+                    appState.residents[index] = {
+                        ...appState.residents[index],
+                        residenceNumber, cargo, status, safecoins, rations, roles: finalRoles, powers, inventory, info
+                    };
+                }
+                showToast(`Residencia ${residenceNumber} actualizada`, '✅');
+            } else {
+                appState.residents.push({
+                    id: 'res-' + Date.now(),
+                    residenceNumber, cargo, status, safecoins, rations, roles: finalRoles, powers, inventory, info
+                });
+                showToast(`Residencia ${residenceNumber} y Habitación creadas`, '🎉');
+            }
+
+            saveAppState();
+            renderResidents();
+            renderMap();
+            closeModal('residentFormModal');
+        }
+
+        function deleteResident(residentId) {
+            const index = appState.residents.findIndex(r => r.id === residentId);
+            if (index !== -1) {
+                const resNum = appState.residents[index].residenceNumber;
+                appState.residents.splice(index, 1);
+                saveAppState();
+                renderResidents();
+                renderMap();
+                closeModal('dossierModal');
+                showToast(`Residencia ${resNum} eliminada`, '🗑️');
+            }
+        }
+
+        // ==================== RESPALDO JSON ====================
+        function exportBackupData() {
+            const dataStr = JSON.stringify(appState, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'saferoom_respaldo.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Respaldo JSON descargado', '📥');
+        }
+
+        function triggerImportBackup() {
+            document.getElementById('importBackupInput').click();
+        }
+
+        function importBackupFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && Array.isArray(parsed.residents)) {
+                        appState = parsed;
+                        if (!appState.alertLevel || !ALERT_LEVELS[appState.alertLevel]) appState.alertLevel = 'green';
+                        if (!Array.isArray(appState.items)) appState.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+                        if (!Array.isArray(appState.sectors)) appState.sectors = JSON.parse(JSON.stringify(DEFAULT_SECTORS));
+                        saveAppState();
+                        renderAll();
+                        closeModal('adminControlModal');
+                        showToast('Datos restaurados con éxito', '✅');
+                    } else {
+                        showToast('Archivo JSON inválido', '⚠️');
+                    }
+                } catch (err) {
+                    showToast('Error al leer el archivo', '⚠️');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ==================== UTILIDADES DE MODALES ====================
+        function openModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function closeModalOnBackdrop(event, modalId) {
+            if (event.target.id === modalId) {
+                closeModal(modalId);
+            }
+        }
+
+        let toastTimeout;
+        function showToast(message, icon = '✅') {
+            const toast = document.getElementById('toastNotification');
+            document.getElementById('toastMessage').textContent = message;
+            document.getElementById('toastIcon').textContent = icon;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2600);
+        }
+
+        window.onload = function() {
+            populateRationsSelect();
+            renderAll();
+        };
+    </script>
+</body>
+</html>
